@@ -1,7 +1,37 @@
 import type { ChusanMatchingOption } from "./generalTypes"
 
-export const AQUA_HOST = import.meta.env.VITE_AQUA_HOST
-export const DATA_HOST = import.meta.env.VITE_DATA_HOST
+/**
+ * Normalize a host configured in .env into an absolute origin (+ optional path).
+ *
+ * `new URL()` rejects anything without a scheme, so a value like `192.168.100.11`
+ * would blow up with "Failed to construct 'URL': Invalid URL" on the first request.
+ * Values are accepted in these forms:
+ *   https://aquadx.net/aqua  ->  used as-is
+ *   192.168.100.11:8080      ->  current page protocol is prepended
+ *   //example.com            ->  current page protocol is prepended
+ *   /aqua                    ->  resolved against the current page origin
+ */
+function normalizeHost(value: string | undefined, name: string): string {
+  const origin = typeof window === 'undefined' ? '' : window.location.origin
+  const protocol = typeof window === 'undefined' ? 'https:' : window.location.protocol
+
+  let host = (value ?? '').trim()
+  if (!host) {
+    console.error(`${name} is not set in .env, falling back to ${origin || 'the current origin'}. ` +
+      `Copy .env.example to .env and set ${name} to your AquaDX instance (e.g. http://192.168.100.11).`)
+    return origin
+  }
+
+  if (host.startsWith('//')) host = protocol + host
+  else if (host.startsWith('/')) host = origin + host
+  else if (!/^[a-z][a-z0-9+\-.]*:\/\//i.test(host)) host = `${protocol}//${host}`
+
+  // Trailing slashes would produce double slashes since endpoints start with '/'
+  return host.replace(/\/+$/, '')
+}
+
+export const AQUA_HOST = normalizeHost(import.meta.env.VITE_AQUA_HOST, 'VITE_AQUA_HOST')
+export const DATA_HOST = normalizeHost(import.meta.env.VITE_DATA_HOST, 'VITE_DATA_HOST')
 
 // This will be displayed for users to connect from the client
 export const AQUA_CONNECTION = import.meta.env.VITE_AQUA_CONNECTION

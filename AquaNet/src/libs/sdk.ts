@@ -28,7 +28,15 @@ interface ExtReqInit extends RequestInit {
  * @param callback Callback for modification
  */
 export function reconstructUrl(input: URL | RequestInfo, callback: (url: URL) => URL | void): RequestInfo | URL {
-  let u = new URL((input instanceof Request) ? input.url : input)
+  const raw = (input instanceof Request) ? input.url : input
+  let u: URL
+  try {
+    u = new URL(raw)
+  } catch {
+    throw new Error(`Invalid request URL "${raw}". ` +
+      `Check that VITE_AQUA_HOST in AquaNet/.env points at your AquaDX instance ` +
+      `and includes the protocol (e.g. http://192.168.100.11).`)
+  }
   const result = callback(u)
   if (result) u = result
   if (input instanceof Request) {
