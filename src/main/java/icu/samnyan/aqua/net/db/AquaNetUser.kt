@@ -187,10 +187,15 @@ class AquaUserServices(
     suspend fun <T> byName(username: Str, callback: suspend (AquaNetUser) -> T) =
         async { userRepo.findByUsernameIgnoreCase(username) }?.let { callback(it) } ?: (404 - "User not found")
 
-    suspend fun cardByName(username: Str) =
-        if (username.startsWith("user")) username.substring(4).toLongOrNull()
-            ?.let { cardRepo.findById(it)() } ?: (404 - "Card not found")
-        else byName(username) { it.ghostCard }
+    suspend fun cardByName(username: Str): Card {
+        // `user{id}` is the reserved format for players without a registered account.
+        // Only `user` + digits is reserved (see checkUsername), so a registered name may
+        // still start with `user` - fall through to the regular lookup when it does.
+        val cardId = if (username.startsWith("user")) username.substring(4).toLongOrNull() else null
+        if (cardId != null) return cardRepo.findById(cardId)() ?: (404 - "Card not found")
+
+        return byName(username) { it.ghostCard }
+    }
 
     suspend fun <T> cardByName(username: Str, callback: suspend (Card) -> T) = callback(cardByName(username))
 
