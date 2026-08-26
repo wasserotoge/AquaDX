@@ -258,11 +258,28 @@ export const GAME = {
     post(`/api/v2/game/${game}/set-rival`, { rivalUserName, isAdd }),
 }
 
+/**
+ * Fetch a converted game data file from DATA_HOST.
+ *
+ * Unlike post(), these are plain fetches to a separate host, so a network or CORS failure
+ * would otherwise surface as the browser's bare "Failed to fetch" with no hint that it was
+ * the data host and not your AquaDX instance that could not be reached.
+ */
+async function fetchData(path: string): Promise<any> {
+  const res = await fetch(`${DATA_HOST}${path}`).catch(e => {
+    console.error(e)
+    throw new Error(`Cannot reach the game data host ${DATA_HOST} (${path}). ` +
+      `Check VITE_DATA_HOST in AquaNet/.env, or serve the converted game data yourself.`)
+  })
+  if (!res.ok) throw new Error(`Game data host ${DATA_HOST} returned ${res.status} for ${path}.`)
+  return res.json()
+}
+
 export const DATA = {
   allMusic: (game: GameName): Promise<AllMusic> =>
-    fetch(`${DATA_HOST}/d/${game}/00/all-music.json`).then(it => it.json()),
+    fetchData(`/d/${game}/00/all-music.json`),
   allItems: (game: GameName): Promise<Record<string, Record<string, any>>> =>
-    fetch(`${DATA_HOST}/d/${game}/00/all-items.json`).then(it => it.json()),
+    fetchData(`/d/${game}/00/all-items.json`),
 }
 
 export const SETTING = {
